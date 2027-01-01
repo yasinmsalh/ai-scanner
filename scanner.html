@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="ku" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>سیستەمی ئامادەبوون — وۆرکشۆپی ژیری دەستکرد</title>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  :root{
+    --blue:#1a73e8; --blue-dark:#0d47a1; --green:#1e8e3e; --green-bg:#e6f4ea;
+    --yellow:#b06000; --yellow-bg:#fef7e0; --red:#d93025; --red-bg:#fce8e6;
+    --gray:#5f6368; --line:#e0e3e7; --card:#ffffff; --bg:#f1f4f9;
+  }
+  body{
+    margin:0; font-family:"Noto Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif;
+    background:var(--bg); color:#202124; min-height:100vh;
+  }
+  .wrap{ max-width:520px; margin:0 auto; padding:14px 14px 40px; }
+
+  /* Header */
+  .header{
+    background:linear-gradient(135deg,var(--blue),var(--blue-dark));
+    color:#fff; border-radius:18px; padding:18px 16px 14px;
+    box-shadow:0 8px 24px rgba(13,71,161,.25);
+  }
+  .header-top{ display:flex; align-items:flex-start; justify-content:space-between; gap:10px; }
+  .header h1{ font-size:19px; margin:0 0 4px; line-height:1.5; }
+  .header .sub{ font-size:12.5px; opacity:.9; line-height:1.6; }
+  .icon-btn{
+    background:rgba(255,255,255,.18); border:1px solid rgba(255,255,255,.35);
+    color:#fff; width:44px; height:44px; border-radius:12px; font-size:20px;
+    cursor:pointer; flex:0 0 auto; display:flex; align-items:center; justify-content:center;
+  }
+  .icon-btn:active{ transform:scale(.94); }
+  .stats{ display:flex; gap:10px; margin-top:14px; }
+  .stat{
+    flex:1; background:rgba(255,255,255,.16); border-radius:12px; padding:10px 8px; text-align:center;
+  }
+  .stat b{ display:block; font-size:24px; line-height:1.2; }
+  .stat span{ font-size:12px; opacity:.92; }
+
+  /* Day tabs */
+  .days{ display:flex; gap:8px; margin:14px 0; }
+  .day-tab{
+    flex:1; border:2px solid var(--line); background:#fff; border-radius:12px;
+    padding:12px 4px; font-size:15px; font-weight:700; color:var(--gray); cursor:pointer;
+    font-family:inherit;
+  }
+  .day-tab.active{ background:var(--blue); border-color:var(--blue); color:#fff; }
+
+  /* Scanner */
+  .scanner-box{
+    background:var(--card); border-radius:16px; padding:12px; box-shadow:0 2px 10px rgba(0,0,0,.06);
+  }
+  #reader{ width:100%; border-radius:12px; overflow:hidden; }
+  #reader video{ border-radius:12px !important; }
+  .btn{
+    width:100%; border:none; border-radius:12px; padding:14px; font-size:16px; font-weight:700;
+    cursor:pointer; font-family:inherit; margin-top:10px;
+  }
+  .btn-scan{ background:var(--blue); color:#fff; }
+  .btn-scan.stop{ background:var(--red); }
+  .btn:active{ transform:scale(.98); }
+
+  /* Search */
+  .search-box{ margin-top:12px; position:relative; }
+  .search-box input{
+    width:100%; padding:15px 16px; font-size:16px; border:2px solid var(--line);
+    border-radius:12px; font-family:inherit; background:#fff; outline:none;
+  }
+  .search-box input:focus{ border-color:var(--blue); }
+  .search-results{ margin-top:8px; display:flex; flex-direction:column; gap:8px; }
+  .search-item{
+    background:#fff; border:1px solid var(--line); border-radius:12px; padding:12px 14px;
+    display:flex; justify-content:space-between; align-items:center; cursor:pointer;
+  }
+  .search-item:active{ background:#f8fafd; }
+  .search-item .nm{ font-weight:700; font-size:15px; }
+  .search-item .meta{ font-size:12px; color:var(--gray); margin-top:2px; }
+  .badge{ font-size:12px; font-weight:700; padding:5px 10px; border-radius:999px; white-space:nowrap; }
+  .badge.ok{ background:var(--green-bg); color:var(--green); }
+  .badge.done{ background:var(--yellow-bg); color:var(--yellow); }
+
+  /* Result card */
+  .result{ margin-top:14px; border-radius:18px; padding:20px 16px; text-align:center; display:none; box-shadow:0 4px 16px rgba(0,0,0,.08); }
+  .result.show{ display:block; animation:pop .18s ease-out; }
+  @keyframes pop{ from{ transform:scale(.96); opacity:.5; } to{ transform:scale(1); opacity:1; } }
+  .result.green{ background:var(--green-bg); border:2px solid var(--green); }
+  .result.yellow{ background:var(--yellow-bg); border:2px solid #f9ab00; }
+  .result.red{ background:var(--red-bg); border:2px solid var(--red); }
+  .result .icon{ font-size:44px; line-height:1; }
+  .result h2{ margin:8px 0 4px; font-size:20px; }
+  .result .detail{ font-size:14px; line-height:1.9; color:#3c4043; }
+  .result .detail b{ color:#202124; }
+  .result .time{ font-size:13px; color:var(--yellow); font-weight:700; margin-top:6px; }
+  .btn-confirm{
+    background:var(--green); color:#fff; font-size:18px; padding:16px; margin-top:14px;
+  }
+  .btn-close{ background:transparent; color:var(--gray); border:1px solid var(--line); font-size:14px; padding:10px; }
+
+  /* Walk-in drawer */
+  .drawer{ margin-top:16px; background:var(--card); border-radius:16px; box-shadow:0 2px 10px rgba(0,0,0,.06); overflow:hidden; }
+  .drawer-toggle{
+    width:100%; background:#fff; border:none; padding:16px; font-size:16px; font-weight:700;
+    color:var(--blue); cursor:pointer; font-family:inherit; text-align:right;
+  }
+  .drawer-body{ display:none; padding:4px 16px 16px; }
+  .drawer.open .drawer-body{ display:block; }
+  .field{ margin-bottom:12px; }
+  .field label{ display:block; font-size:13px; font-weight:700; color:var(--gray); margin-bottom:6px; }
+  .field input, .field select{
+    width:100%; padding:13px; font-size:15px; border:2px solid var(--line);
+    border-radius:10px; font-family:inherit; background:#fff; outline:none;
+  }
+  .field input:focus, .field select:focus{ border-color:var(--blue); }
+  .btn-add{ background:var(--green); color:#fff; font-size:16px; }
+  .btn-add:disabled{ background:#9aa0a6; }
+  .form-msg{ font-size:13px; margin-top:8px; text-align:center; min-height:18px; }
+  .form-msg.ok{ color:var(--green); font-weight:700; }
+  .form-msg.err{ color:var(--red); font-weight:700; }
+
+  /* Settings modal */
+  .modal-bg{
+    display:none; position:fixed; inset:0; background:rgba(32,33,36,.55);
+    z-index:50; align-items:flex-end; justify-content:center;
+  }
+  .modal-bg.show{ display:flex; }
+  .modal{
+    background:#fff; width:100%; max-width:520px; border-radius:20px 20px 0 0;
+    padding:20px 18px 28px; animation:slideUp .2s ease-out;
+  }
+  @keyframes slideUp{ from{ transform:translateY(40px); opacity:.5; } to{ transform:translateY(0); opacity:1; } }
+  .modal h3{ margin:0 0 6px; font-size:17px; }
+  .modal p{ font-size:13px; color:var(--gray); line-height:1.8; margin:0 0 12px; }
+  .modal .hint{ font-size:12px; color:#80868b; line-height:1.8; margin-top:8px; }
+  .sync-note{ text-align:center; font-size:12px; color:var(--gray); margin-top:10px; min-height:16px; }
+  .toast{
+    position:fixed; bottom:18px; left:50%; transform:translateX(-50%) translateY(80px);
+    background:#202124; color:#fff; padding:12px 20px; border-radius:999px; font-size:14px;
+    z-index:99; transition:transform .25s ease; max-width:92vw; text-align:center;
+  }
+  .toast.show{ transform:translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-top">
+      <div>
+        <h1>وۆرکشۆپی ژیری دەستکرد</h1>
+        <div class="sub">کۆلێجی پەروەردە — زانکۆی سلێمانی<br>هۆڵی ڕووناکی</div>
+      </div>
+      <button class="icon-btn" id="btnSettings" title="ڕێکخستنەکان">⚙️</button>
+    </div>
+    <div class="stats">
+      <div class="stat"><b id="statTotal">—</b><span>کۆی تۆمارکراوان</span></div>
+      <div class="stat"><b id="statToday">—</b><span>ئامادەبووانی ئەمڕۆ</span></div>
+    </div>
+  </div>
+
+  <!-- Day selector -->
+  <div class="days">
+    <button class="day-tab" data-day="1">ڕۆژی ١</button>
+    <button class="day-tab" data-day="2">ڕۆژی ٢</button>
+    <button class="day-tab" data-day="3">ڕۆژی ٣</button>
+  </div>
+
+  <!-- Scanner -->
+  <div class="scanner-box">
+    <div id="reader"></div>
+    <button class="btn btn-scan" id="btnScan">📷 دەستپێکردنی سکەنەر</button>
+  </div>
+
+  <!-- Manual search -->
+  <div class="search-box">
+    <input type="text" id="searchInput" placeholder="گەڕان بەپێی ناو، ئیمەیڵ یان کۆد (AI-015)..." autocomplete="off">
+    <div class="search-results" id="searchResults"></div>
+  </div>
+
+  <!-- Result card -->
+  <div class="result" id="resultCard">
+    <div class="icon" id="resultIcon"></div>
+    <h2 id="resultTitle"></h2>
+    <div class="detail" id="resultDetail"></div>
+    <div class="time" id="resultTime"></div>
+    <button class="btn btn-confirm" id="btnConfirm" style="display:none">✓ تۆمارکردنی وەک هاتوو</button>
+    <button class="btn btn-close" id="btnCloseResult">داخستن</button>
+  </div>
+
+  <!-- Walk-in registration -->
+  <div class="drawer" id="walkinDrawer">
+    <button class="drawer-toggle" id="drawerToggle">+ زیادکردنی بەشداربووی نوێ</button>
+    <div class="drawer-body">
+      <form id="walkinForm">
+        <div class="field">
+          <label>ناوی چواری</label>
+          <input type="text" id="wName" required placeholder="ناوی تەواوی بەشداربوو">
+        </div>
+        <div class="field">
+          <label>ئیمەیڵ</label>
+          <input type="email" id="wEmail" placeholder="example@email.com (ئارەزوومەندانە)">
+        </div>
+        <div class="field">
+          <label>بەش</label>
+          <select id="wDept">
+            <option>کیمیا</option>
+            <option>فیزیا</option>
+            <option>ماتماتیک</option>
+            <option>زیندەوەرزانی</option>
+            <option>ڕێنمایی پەروەردەیی و دەروونی</option>
+            <option>میوان / دەرەوەی کۆلێج</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>قۆناغ</label>
+          <select id="wStage">
+            <option>یەکەم</option>
+            <option>دووەم</option>
+            <option>سێیەم</option>
+            <option>چوارەم</option>
+            <option>-</option>
+          </select>
+        </div>
+        <button type="submit" class="btn btn-add" id="btnAddWalkin">✓ زیادکردن و تۆمارکردن وەک هاتوو</button>
+        <div class="form-msg" id="walkinMsg"></div>
+      </form>
+    </div>
+  </div>
+
+  <button class="btn" id="btnSync" style="background:#fff;border:2px solid var(--line);color:var(--blue)">🔄 هاوتاڕێکخستنەوە لەگەڵ Google Sheets</button>
+  <div class="sync-note" id="syncNote"></div>
+</div>
+
+<!-- Settings modal -->
+<div class="modal-bg" id="settingsModal">
+  <div class="modal">
+    <h3>⚙️ ڕێکخستنەکان</h3>
+    <p>لینکی Web App ـی Google Apps Script دابنێ بۆ هاوتاڕێکخستنی بەشداربووان و ناردنی تۆمارەکان.</p>
+    <div class="field">
+      <label>لینکی Web App</label>
+      <input type="url" id="settingsUrl" dir="ltr" style="text-align:left" placeholder="https://script.google.com/macros/s/.../exec">
+    </div>
+    <button class="btn btn-scan" id="btnSaveSettings">پاشەکەوتکردن</button>
+    <button class="btn btn-close" id="btnCloseSettings">داخستن</button>
+    <div class="hint">لینکەکە تەنها لەم مۆبایلەدا دەپاشەکەوت دەکرێت (localStorage). بۆ هەر مۆبایلێکی نوێ دەبێت جارێک دابنرێت.</div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   State
+============================================================ */
+var LS_URL_KEY = 'ai_ws_webapp_url';
+var LS_DATA_KEY = 'ai_ws_participants';
+var LS_DAY_KEY = 'ai_ws_selected_day';
+
+var state = {
+  url: localStorage.getItem(LS_URL_KEY) || '',
+  participants: [],
+  byId: {},
+  selectedDay: parseInt(localStorage.getItem(LS_DAY_KEY) || '1', 10),
+  scanning: false,
+  current: null,      // participant shown in result card
+  currentCode: '',
+  audioCtx: null
+};
+if (![1, 2, 3].includes(state.selectedDay)) state.selectedDay = 1;
+
+try {
+  state.participants = JSON.parse(localStorage.getItem(LS_DATA_KEY) || '[]');
+} catch (e) { state.participants = []; }
+rebuildIndex();
+
+/* ============================================================
+   Helpers
+============================================================ */
+function $(id) { return document.getElementById(id); }
+
+function rebuildIndex() {
+  state.byId = {};
+  state.participants.forEach(function (p) {
+    if (p && p.id) state.byId[normalizeId(p.id)] = p;
+  });
+}
+
+function saveCache() {
+  try { localStorage.setItem(LS_DATA_KEY, JSON.stringify(state.participants)); } catch (e) {}
+}
+
+function normalizeId(raw) {
+  if (!raw) return '';
+  var s = String(raw).trim().toUpperCase();
+  var m = s.match(/AI-?0*(\d+)/);
+  if (m) return 'AI-' + ('00' + parseInt(m[1], 10)).slice(-3) + (parseInt(m[1], 10) > 999 ? parseInt(m[1], 10) : '');
+  var n = s.match(/(\d+)/);
+  if (n) return 'AI-' + ('00' + parseInt(n[1], 10)).slice(-3);
+  return s;
+}
+
+function dayField(p, day) {
+  return p['day' + day] || '';
+}
+
+function isCheckedIn(p, day) {
+  return dayField(p, day).indexOf('هاتووە') === 0;
+}
+
+function nowTime() {
+  var d = new Date();
+  var hh = ('0' + d.getHours()).slice(-2);
+  var mm = ('0' + d.getMinutes()).slice(-2);
+  return hh + ':' + mm;
+}
+
+var toastTimer = null;
+function toast(msg) {
+  var t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2600);
+}
+
+function beep(freq, duration) {
+  try {
+    if (!state.audioCtx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      state.audioCtx = new AC();
+    }
+    if (state.audioCtx.state === 'suspended') state.audioCtx.resume();
+    var osc = state.audioCtx.createOscillator();
+    var gain = state.audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.22, state.audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, state.audioCtx.currentTime + duration);
+    osc.connect(gain); gain.connect(state.audioCtx.destination);
+    osc.start();
+    osc.stop(state.audioCtx.currentTime + duration);
+  } catch (e) {}
+}
+function beepSuccess() { beep(880, 0.22); }   // high
+function beepWarn()    { beep(520, 0.30); }   // medium
+function beepError()   { beep(180, 0.45); }   // low
+
+function updateStats() {
+  var total = state.participants.length;
+  var today = state.participants.filter(function (p) {
+    return isCheckedIn(p, state.selectedDay);
+  }).length;
+  $('statTotal').textContent = total;
+  $('statToday').textContent = today;
+}
+
+function setSyncNote(msg) { $('syncNote').textContent = msg || ''; }
+
+/* ============================================================
+   Sync with Google Sheets (background, zero-latency cache)
+============================================================ */
+function syncFromServer(showToast) {
+  if (!state.url) {
+    setSyncNote('لینکی Web App دانەنراوە — دوگمەی ⚙️ دابگرە بۆ دانانی.');
+    if (showToast) toast('سەرەتا لینکی Web App دابنێ ⚙️');
+    return Promise.resolve(false);
+  }
+  setSyncNote('هاوتاڕێکخستن لەگەڵ Google Sheets...');
+  return fetch(state.url, { method: 'GET', redirect: 'follow' })
+    .then(function (r) { return r.json(); })
+    .then(function (data) {
+      if (Array.isArray(data)) {
+        state.participants = data;
+        rebuildIndex();
+        saveCache();
+        updateStats();
+        setSyncNote('دوایین هاوتاڕێکخستن: ' + new Date().toLocaleTimeString('ku-IQ', { hour: '2-digit', minute: '2-digit' }) + ' — ' + data.length + ' بەشداربوو');
+        if (showToast) toast('هاوتاڕێکخستن تەواو بوو ✅');
+        return true;
+      }
+      throw new Error('Invalid response');
+    })
+    .catch(function (err) {
+      setSyncNote('هاوتاڕێکخستن سەرکەوتوو نەبوو — ئینتەرنێت بپشکنە.');
+      if (showToast) toast('هاوتاڕێکخستن سەرکەوتوو نەبوو ❌');
+      return false;
+    });
+}
+
+function postToServer(payload) {
+  if (!state.url) return Promise.resolve(null);
+  return fetch(state.url, {
+    method: 'POST',
+    redirect: 'follow',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(payload)
+  }).then(function (r) { return r.json(); }).catch(function () { return null; });
+}
+
+/* ============================================================
+   Result card
+============================================================ */
+function showResult(kind, title, icon, detailHtml, timeText, participant) {
+  var card = $('resultCard');
+  card.className = 'result show ' + kind;
+  $('resultIcon').textContent = icon;
+  $('resultTitle').textContent = title;
+  $('resultDetail').innerHTML = detailHtml || '';
+  $('resultTime').textContent = timeText || '';
+  state.current = participant || null;
+
+  var btn = $('btnConfirm');
+  if (kind === 'green' && participant) {
+    btn.style.display = 'block';
+  } else {
+    btn.style.display = 'none';
+  }
+  card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+function hideResult() {
+  $('resultCard').classList.remove('show');
+  state.current = null;
+  state.currentCode = '';
+}
+
+function participantDetail(p) {
+  return 'ناو: <b>' + escapeHtml(p.name || '—') + '</b><br>' +
+         'کۆد: <b>' + escapeHtml(p.id) + '</b><br>' +
+         'بەش: ' + escapeHtml(p.department || '—') + ' &nbsp;|&nbsp; قۆناغ: ' + escapeHtml(p.stage || '—');
+}
+
+function evaluateCode(rawCode) {
+  var code = normalizeId(rawCode);
+  state.currentCode = code;
+  var p = state.byId[code];
+
+  if (!p) {
+    beepError();
+    showResult('red', 'کۆدەکە نەناسراوە', '❌',
+      'ئەم کۆدە لە لیستی تۆمارکراواندا نییە.<br>کۆد: <b>' + escapeHtml(rawCode) + '</b>', '', null);
+    return;
+  }
+  if (isCheckedIn(p, state.selectedDay)) {
+    beepWarn();
+    showResult('yellow', 'پێشتر تۆمارکراوە ئەمڕۆ', '⚠️', participantDetail(p),
+      'کاتی تۆمارکردن: ' + extractTime(dayField(p, state.selectedDay)), p);
+    return;
+  }
+  beepSuccess();
+  showResult('green', 'بەشداربووی دروستە', '✅', participantDetail(p), '', p);
+}
+
+function extractTime(s) {
+  var m = String(s || '').match(/\(([^)]+)\)/);
+  return m ? m[1] : '';
+}
+
+$('btnConfirm').addEventListener('click', function () {
+  var p = state.current;
+  if (!p) return;
+  var stamp = 'هاتووە (' + nowTime() + ')';
+  p['day' + state.selectedDay] = stamp;
+
+  // Instant local update (0ms), async server sync in background
+  saveCache();
+  updateStats();
+  beepSuccess();
+  showResult('yellow', 'تۆمارکرا وەک هاتوو', '✅', participantDetail(p),
+    'کاتی تۆمارکردن: ' + nowTime(), p);
+  renderSearchResults($('searchInput').value);
+
+  postToServer({ action: 'checkin', id: p.id, day: state.selectedDay })
+    .then(function (res) {
+      if (res && res.success && res.participant) {
+        var idx = state.participants.findIndex(function (x) { return normalizeId(x.id) === normalizeId(p.id); });
+        if (idx >= 0) {
+          state.participants[idx] = res.participant;
+          rebuildIndex(); saveCache(); updateStats();
+        }
+      }
+    });
+});
+
+$('btnCloseResult').addEventListener('click', hideResult);
+
+/* ============================================================
+   Manual search (instant, local cache)
+============================================================ */
+function renderSearchResults(query) {
+  var box = $('searchResults');
+  var q = String(query || '').trim().toLowerCase();
+  if (!q) { box.innerHTML = ''; return; }
+
+  var codeQ = normalizeId(q);
+  var results = state.participants.filter(function (p) {
+    return normalizeId(p.id) === codeQ ||
+      String(p.name || '').toLowerCase().indexOf(q) !== -1 ||
+      String(p.email || '').toLowerCase().indexOf(q) !== -1 ||
+      String(p.id || '').toLowerCase().indexOf(q) !== -1;
+  }).slice(0, 8);
+
+  if (!results.length) {
+    box.innerHTML = '<div class="search-item"><div><div class="nm">هیچ ئەنجامێک نەدۆزرایەوە</div></div></div>';
+    return;
+  }
+
+  box.innerHTML = '';
+  results.forEach(function (p) {
+    var done = isCheckedIn(p, state.selectedDay);
+    var div = document.createElement('div');
+    div.className = 'search-item';
+    div.innerHTML =
+      '<div><div class="nm">' + escapeHtml(p.name || '—') + '</div>' +
+      '<div class="meta">' + escapeHtml(p.id) + ' — ' + escapeHtml(p.department || '') + ' — ' + escapeHtml(p.stage || '') + '</div></div>' +
+      '<span class="badge ' + (done ? 'done' : 'ok') + '">' + (done ? 'هاتووە' : 'نەهاتووە') + '</span>';
+    div.addEventListener('click', function () { evaluateCode(p.id); });
+    box.appendChild(div);
+  });
+}
+
+$('searchInput').addEventListener('input', function (e) {
+  renderSearchResults(e.target.value);
+});
+$('searchInput').addEventListener('keydown', function (e) {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    var v = e.target.value.trim();
+    if (v) evaluateCode(v);
+  }
+});
+
+/* ============================================================
+   QR Scanner (html5-qrcode)
+============================================================ */
+var html5QrCode = null;
+var lastScannedAt = 0;
+var lastScannedCode = '';
+
+function onScanSuccess(decodedText) {
+  var now = Date.now();
+  var code = String(decodedText || '').trim();
+  if (code === lastScannedCode && now - lastScannedAt < 2500) return; // debounce
+  lastScannedCode = code;
+  lastScannedAt = now;
+  if (navigator.vibrate) navigator.vibrate(60);
+  evaluateCode(code);
+}
+
+function onScanError() { /* per-frame errors are noisy; ignore */ }
+
+function startScanner() {
+  if (typeof Html5Qrcode === 'undefined') {
+    toast('سکەنەر بارنەکراوە — ئینتەرنێت بپشکنە');
+    return;
+  }
+  html5QrCode = new Html5Qrcode('reader');
+  html5QrCode.start(
+    { facingMode: 'environment' },
+    { fps: 10, qrbox: { width: 250, height: 250 }, aspectRatio: 1.0 },
+    onScanSuccess,
+    onScanError
+  ).then(function () {
+    state.scanning = true;
+    var b = $('btnScan');
+    b.textContent = '⏹ وەستاندنی سکەنەر';
+    b.classList.add('stop');
+  }).catch(function (err) {
+    toast('کامێرا دەستپێنەکرا — ڕێگە بدە بە کامێرا');
+    state.scanning = false;
+  });
+}
+
+function stopScanner() {
+  if (!html5QrCode) return Promise.resolve();
+  return html5QrCode.stop().then(function () {
+    try { html5QrCode.clear(); } catch (e) {}
+    html5QrCode = null;
+    state.scanning = false;
+    var b = $('btnScan');
+    b.textContent = '📷 دەستپێکردنی سکەنەر';
+    b.classList.remove('stop');
+  }).catch(function () { state.scanning = false; });
+}
+
+$('btnScan').addEventListener('click', function () {
+  if (state.scanning) stopScanner();
+  else startScanner();
+});
+
+/* ============================================================
+   Day selector
+============================================================ */
+function selectDay(day) {
+  state.selectedDay = day;
+  localStorage.setItem(LS_DAY_KEY, String(day));
+  document.querySelectorAll('.day-tab').forEach(function (t) {
+    t.classList.toggle('active', parseInt(t.getAttribute('data-day'), 10) === day);
+  });
+  updateStats();
+  renderSearchResults($('searchInput').value);
+  hideResult();
+}
+document.querySelectorAll('.day-tab').forEach(function (t) {
+  t.addEventListener('click', function () {
+    selectDay(parseInt(t.getAttribute('data-day'), 10));
+  });
+});
+
+/* ============================================================
+   Settings & sync
+============================================================ */
+$('btnSettings').addEventListener('click', function () {
+  $('settingsUrl').value = state.url || '';
+  $('settingsModal').classList.add('show');
+});
+$('btnCloseSettings').addEventListener('click', function () {
+  $('settingsModal').classList.remove('show');
+});
+$('settingsModal').addEventListener('click', function (e) {
+  if (e.target === this) this.classList.remove('show');
+});
+$('btnSaveSettings').addEventListener('click', function () {
+  var v = $('settingsUrl').value.trim();
+  state.url = v;
+  if (v) localStorage.setItem(LS_URL_KEY, v);
+  else localStorage.removeItem(LS_URL_KEY);
+  $('settingsModal').classList.remove('show');
+  toast(v ? 'لینکەکە پاشەکەوت کرا ✅' : 'لینکەکە سڕایەوە');
+  if (v) syncFromServer(true);
+});
+$('btnSync').addEventListener('click', function () { syncFromServer(true); });
+
+/* ============================================================
+   Walk-in registration
+============================================================ */
+$('drawerToggle').addEventListener('click', function () {
+  $('walkinDrawer').classList.toggle('open');
+});
+
+$('walkinForm').addEventListener('submit', function (e) {
+  e.preventDefault();
+  var name = $('wName').value.trim();
+  var email = $('wEmail').value.trim();
+  var dept = $('wDept').value;
+  var stage = $('wStage').value;
+  var msg = $('walkinMsg');
+  var btn = $('btnAddWalkin');
+
+  if (!name) { msg.className = 'form-msg err'; msg.textContent = 'تکایە ناوی چواری بنووسە'; return; }
+  if (!state.url) { msg.className = 'form-msg err'; msg.textContent = 'سەرەتا لینکی Web App دابنێ ⚙️'; return; }
+
+  btn.disabled = true;
+  msg.className = 'form-msg';
+  msg.textContent = 'تکایە چاوەڕێ بکە...';
+
+  postToServer({
+    action: 'add', name: name, email: email,
+    department: dept, stage: stage, day: state.selectedDay
+  }).then(function (res) {
+    btn.disabled = false;
+    if (res && res.success && res.participant) {
+      var p = res.participant;
+      var existingIdx = state.participants.findIndex(function (x) { return normalizeId(x.id) === normalizeId(p.id); });
+      if (existingIdx >= 0) state.participants[existingIdx] = p;
+      else state.participants.push(p);
+      rebuildIndex(); saveCache(); updateStats();
+
+      $('wName').value = ''; $('wEmail').value = '';
+      msg.className = 'form-msg ok';
+      msg.textContent = 'زیادکرا ✅ کۆد: ' + p.id;
+      beepSuccess();
+      toast('بەشداربووی نوێ زیادکرا: ' + p.id);
+      evaluateCode(p.id);
+      $('walkinDrawer').classList.remove('open');
+    } else {
+      msg.className = 'form-msg err';
+      msg.textContent = (res && res.error) ? res.error : 'زیادکردن سەرکەوتوو نەبوو — دووبارە هەوڵبدەرەوە';
+      beepError();
+    }
+  });
+});
+
+/* ============================================================
+   Utils & init
+============================================================ */
+function escapeHtml(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+selectDay(state.selectedDay);
+updateStats();
+if (state.url) syncFromServer(false);
+else setSyncNote('لینکی Web App دانەنراوە — دوگمەی ⚙️ دابگرە بۆ دانانی. کاشەکە ئێستا ' + state.participants.length + ' بەشداربووی تێدایە.');
+</script>
+</body>
+</html>
